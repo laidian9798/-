@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Launch Radar — pre-token protocols</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="logo">◉</div>
+    <div>
+      <h1>Token Launch Radar</h1>
+      <p id="subtitle">Pre-token protocols, ranked by implied value</p>
+    </div>
+  </div>
+  <div class="stats" id="stats"></div>
+</header>
+
+<main>
+  <section class="controls">
+    <input id="q" type="search" placeholder="Search name or slug…" aria-label="Search">
+    <select id="cat" aria-label="Category"><option value="">All categories</option></select>
+    <select id="chain" aria-label="Chain"><option value="">All chains</option></select>
+    <select id="sort" aria-label="Sort">
+      <option value="value">Sort: implied value ↓</option>
+      <option value="tvl">Sort: TVL ↓</option>
+      <option value="change">Sort: 7d change ↓</option>
+      <option value="age">Sort: oldest first</option>
+    </select>
+    <label class="check"><input id="watch" type="checkbox"> Watchlist only</label>
+  </section>
+
+  <p class="count" id="count"></p>
+
+  <div class="layout">
+    <div class="tablewrap">
+      <table id="board">
+        <thead>
+          <tr>
+            <th class="num">#</th><th>Protocol</th><th>Category</th><th>Chains</th>
+            <th class="num">TVL</th><th class="num">7d</th><th class="num">Age</th>
+            <th class="num">Implied value</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+
+    <aside class="detail" id="detail" aria-live="polite">
+      <p class="hint">Click a row to see its model breakdown and farm plan.</p>
+    </aside>
+  </div>
+
+  <section class="aside">
+    <h2>Not ranked — set aside</h2>
+    <p id="asideNote"></p>
+    <details>
+      <summary id="asideSummary"></summary>
+      <ul id="asideList" class="aside-list"></ul>
+    </details>
+    <h2>Method</h2>
+    <p id="method"></p>
+    <p class="disclaimer">Implied values are model estimates from the snapshot alone — they are not
+    predictions, prices or financial advice. A protocol can launch, delay, or never launch a token.
+    Farm plans describe on-chain activity, not a guarantee of an airdrop.</p>
+  </section>
+</main>
+
+<footer>
+  <span id="foot"></span>
+</footer>
+
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
