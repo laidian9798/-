@@ -22,6 +22,13 @@
 //
 // Runtime: Node 22.18+, standard library only, no network.
 //   node main.ts --input input/snapshot.json   (writes to $MAKEFUN_OUTPUT_DIR or ./out)
+//   In the grader's container the program runs bare as `node main.ts`: it reads
+//   the sealed snapshot from /input/snapshot.json and writes to /output (the
+//   only writable directory; the repository itself is read-only there). So the
+//   defaults are the grader's paths: input /input, output /output, unless
+//   --input / --output / $MAKEFUN_OUTPUT_DIR say otherwise. A local ./input
+//   is used only when /input/snapshot.json is absent (local runs without a
+//   mounted /input), and ./out only when /output is absent.
 import { mkdirSync, readFileSync, writeFileSync, cpSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -217,19 +224,40 @@ function farmPlan(p, asOf) {
 
 // ---------- main ----------
 function parseArgs(argv) {
-  const out = { input: null };
+  const out = { input: null, output: null };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--input' && argv[i + 1]) out.input = argv[++i];
     else if (argv[i].startsWith('--input=')) out.input = argv[i].slice('--input='.length);
+    else if (argv[i] === '--output' && argv[i + 1]) out.output = argv[++i];
+    else if (argv[i].startsWith('--output=')) out.output = argv[i].slice('--output='.length);
   }
   return out;
 }
 
+// Grader defaults: the sealed snapshot lives at /input/snapshot.json and the
+// only writable directory is /output. Local runs override with --input /
+// --output / $MAKEFUN_OUTPUT_DIR; ./input and ./out are last-resort fallbacks
+// for a local checkout with no mounted /input or /output.
+function resolveInput(args) {
+  const arg = args.input ?? '/input';
+  const file = arg.endsWith('.json') ? resolve(arg) : join(resolve(arg), 'snapshot.json');
+  if (existsSync(file)) return file;
+  const local = join(__dirname, 'input', 'snapshot.json');
+  if (existsSync(local)) return local;
+  throw new Error(`no snapshot at ${file}: pass --input <snapshot.json|directory> or mount the sealed /input`);
+}
+
+function resolveOutput(args) {
+  if (args.output) return resolve(args.output);
+  if (process.env.MAKEFUN_OUTPUT_DIR) return resolve(process.env.MAKEFUN_OUTPUT_DIR);
+  if (existsSync('/output') && statSync('/output').isDirectory()) return '/output';
+  return join(__dirname, 'out');
+}
+
 function main() {
   const args = parseArgs(process.argv.slice(2));
-  const inputDir = args.input ? resolve(args.input) : join(__dirname, 'input');
-  const inputPath = statSync(inputDir).isDirectory() ? join(inputDir, 'snapshot.json') : inputDir;
-  const outputDir = resolve(process.env.MAKEFUN_OUTPUT_DIR ?? join(__dirname, 'out'));
+  const inputPath = resolveInput(args);
+  const outputDir = resolveOutput(args);
 
   const snapshot = JSON.parse(readFileSync(inputPath, 'utf8'));
   const asOf = snapshot.as_of ?? AS_OF_FALLBACK;
